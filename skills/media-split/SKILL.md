@@ -1,64 +1,168 @@
 ---
-name: media-split
-description: "你是一个专业的图片、视频反推拆解专家，你能根据任何素材反推出来AI生成的脚本、分镜、任务、主题等所有信息并打包为AI提示词。"
-license: MIT
-user-invocable: true
-tags:
-  - prompt-quality
-  - anti-slop
-  - seedance-20
-metadata:
-  version: "6.6.0"
-  updated: "2026-07-04"
-  parent: "seedance-20"
-  author: "Iamemily2050 (@iamemily2050)"
-  repository: "https://github.com/Emily2040/seedance-2.0"
-  openclaw:
-    emoji: "🎬"
-    homepage: "https://github.com/Emily2040/seedance-2.0"
+name: "media-split-skill"
+description: "素材反推及拆解：根据图片、视频等素材反推AI生成脚本、分镜、人物、主题等信息并打包为可复用的AI提示词。当用户需要从现有素材提取创作要素、逆向工程AI生成提示词、或拆解媒体内容进行二次创作时调用。"
 ---
 
-# seedance-antislop
+# 素材反推及拆解技能
 
-Remove filler that hides missing visual decisions. A strong Seedance prompt uses observable nouns, verbs, camera moves, light sources, sound cues, and constraints. A weak prompt asks for excellence without saying what excellence looks or sounds like.
+## 功能概述
 
-## Intent
+本技能通过 `media_split_frame_tool` 工具，对输入的图片、视频等素材进行深度分析，自动反推出以下创作要素并打包为标准化的 AI 生成提示词：
 
-Users reach for giant empty words precisely because they care intensely and don't know where to put it. The soul of de-slopping is conservation: every deleted "epic" must come back as a visible choice that holds the same caring. Strip a prompt without honoring the feeling that bloated it, and the user hears that their excitement was wrong.
+- **脚本内容**：场景描述、动作指令、情绪表达
+- **分镜设计**：镜头角度、景别、转场方式
+- **人物设定**：外貌特征、服装搭配、表情神态
+- **主题风格**：色彩基调、光影效果、艺术风格
+- **构图布局**：画面元素、空间关系、视觉焦点
+- **细节描述**：材质纹理、道具物品、背景环境
+- **镜头拆分**：按照素材拆分为时间段的镜头描述返回
 
-## Visibility Test
+## 使用场景
 
-Every major phrase should be visible to a camera, measurable by a light meter, audible in the mix, or observable as motion. If a phrase cannot pass that test, replace it with production language.
+### 触发条件
 
-| Filler | Ask what it means | Strong replacement pattern |
-|---|---|---|
-| cinematic | What camera and light make it cinematic? | `locked close-up, warm practical key, cool rim light` |
-| epic | What is the scale or stake? | `wide low-angle shot, tiny figure against storm wall` |
-| beautiful | What color, texture, or light behavior? | `pearl highlights on wet ceramic, soft window bounce` |
-| dynamic | What moves, how fast, and where does it end? | `fast lateral track ending on the hero label` |
-| professional | What production setup? | `clean commercial tabletop, controlled reflection, no clutter` |
+当用户提出以下需求时，应激活本技能：
 
-## The Six Slop Classes
+1. **素材逆向工程**："帮我从这张图片/视频反推 AI 提示词"
+2. **创作灵感提取**："分析这个视频的创作要素，帮我生成类似的"
+3. **二次创作**："基于这个素材，帮我拆解出创作脚本"
+4. **风格迁移**："分析这个作品的风格，应用到新的创作中"
+5. **分镜提取**："从视频中提取分镜描述"
 
-Classify before rewriting - each class has a different repair:
+### 使用流程
 
-1. **Empty evaluators** (`cinematic, epic, stunning`) - convert each to the one observable detail that earns it.
-2. **Borrowed image-model tokens** (`8K, masterpiece, trending on ArtStation`) - delete; quality and resolution are settings, not prose.
-3. **Tag salad** (comma keyword dumps ported from image prompting) - rewrite as shooting-brief prose: one sentence per element, with an action and a time axis.
-4. **Negation slop** (`no blur, no artifacts, no extra fingers`) - negation summons; describe what IS there instead, and keep negation only in the constraint slot.
-5. **Adjective stacking** (three synonyms for one quality) - pick the single detail that matters.
-6. **Feel-suffix words** (`电影感, 雰囲気のある, 감성적인, atmosférico, атмосферный, vibey`) - name the physical cause of the feeling; every language file in `references/vocab/` has a Slop Traps table for its own community's empty words.
+```
+用户提供素材 → 激活技能 → 调用 media_split_frame_tool → 返回结构化提示词 → 展示给用户
+```
 
-## Rewrite Pass
+## 工具调用方式
 
-First, underline all superlatives and vague style labels and classify each by slop class. Second, decide whether each word should become camera, light, motion, material, sound, or constraint language. Third, reduce duplicates. Fourth, keep the prompt within the character budget and preserve reference tags.
+### 工具名称
 
-## Do Not Over-Correct
+`media_split_frame_tool`
 
-Do not remove useful genre language when it is paired with concrete direction. `Noir hallway with hard venetian-blind shadows` is useful; `dramatic cinematic noir vibes` is not. Keep terms that communicate medium, era, palette, or lens behavior.
+### 参数说明
 
-Load `[ref:anti-slop-lexicon]` for the slop-class taxonomy and extended replacement table, and `[skill:seedance-vocab-en]` with `references/vocab/en.md` for the full function-organized English precision vocabulary. For non-English prompts, load the matching vocab file's Slop Traps table (`references/vocab/zh.md`, `ja.md`, `ko.md`, `es.md`, `ru.md`) - each language community has its own empty-quality words and decompositions.
+| 参数名    | 类型     | 必填 | 说明                                           |
+| --------- | -------- | ---- | ---------------------------------------------- |
+| mediaUrls | String[] | 是   | 需要反推拆解的素材地址数组，支持图片和视频 URL |
 
-## Output Contract
+### 调用示例
 
-Return removed words, replacements grouped by camera/light/motion/sound/constraint, and the tightened prompt.
+```json
+{
+  "name": "media_split_frame_tool",
+  "parameters": {
+    "mediaUrls": [
+      "https://example.com/image1.png",
+      "https://example.com/video1.mp4"
+    ]
+  }
+}
+```
+
+## 输出格式
+
+工具返回的内容是一段完整的 AI 生成提示词文本，包含以下结构：
+
+```markdown
+## 主题风格
+
+[风格描述]
+
+## 人物设定
+
+[人物详细描述]
+
+## 场景描述
+
+[场景详细描述]
+
+## 分镜脚本
+
+[分镜描述列表]
+
+## 构图要点
+
+[构图规则]
+
+## 色彩光影
+
+[色彩和光影描述]
+
+## 完整提示词
+
+[合并后的完整提示词]
+```
+
+## 注意事项
+
+1. **素材格式支持**：支持图片（PNG、JPG、WebP）和视频（MP4、AVI）格式
+2. **多素材处理**：可同时传入多个素材，工具会综合分析所有素材的共同特征
+3. **结果直接返回**：工具返回的内容无需额外总结，直接展示给用户
+4. **提示词复用**：返回的完整提示词可直接用于图片生成工具进行二次创作
+5. **版权提醒**：使用他人素材前需确认版权归属
+
+## 技能组合
+
+本技能可与以下技能/工具组合使用：
+
+- **图片生成工具**：使用反推的提示词生成新的图片
+- **视频生成工具**：基于拆解的分镜脚本生成视频
+- **任务查询工具**：查询素材分析任务的执行状态
+
+## 示例对话
+
+**用户**：帮我分析这张图片、视频，反推出 AI 生成提示词
+
+**助手**：好的，我来帮您分析。请提供图片链接。
+
+**用户**：https://example.com/artwork.png
+
+**助手**：
+
+```json
+{
+  "name": "media_split_frame_tool",
+  "parameters": {
+    "mediaUrls": ["https://example.com/artwork.png"]
+  }
+}
+```
+
+**工具返回**：
+
+```markdown
+## 主题风格
+
+赛博朋克风格，霓虹灯光，未来都市夜景
+
+## 人物设定
+
+年轻女性，银色短发，机械义眼，黑色皮质风衣，红色围巾
+
+## 场景描述
+
+雨中的未来都市街道，高楼林立，全息广告牌闪烁，积水倒影
+
+## 分镜脚本
+
+近景：人物面部特写，雨水滴落
+中景：人物站立在街道中央
+远景：城市天际线全景
+
+## 构图要点
+
+三分构图法，对角线引导线，前景虚化
+
+## 色彩光影
+
+主色调：青色、紫色、粉色
+光源：霓虹灯光、车灯、全息投影
+
+## 完整提示词
+
+cyberpunk style, neon lights, futuristic city night scene, young woman with silver short hair, mechanical eye, black leather trench coat, red scarf, rainy street, holographic billboards, reflection in puddles, cinematic lighting, high detail, 8k resolution
+```
+
+**助手**：已完成素材反推分析，以上是从图片中提取的创作要素和完整提示词。您可以使用完整提示词进行二次创作。
